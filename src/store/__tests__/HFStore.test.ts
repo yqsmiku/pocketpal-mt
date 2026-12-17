@@ -5,15 +5,21 @@ import {
   mockGGUFSpecs2,
   mockHFModelFiles1,
 } from '../../../jest/fixtures/models';
+import {createErrorState} from '../../utils/errors';
 import {hfStore} from '../../store/HFStore';
 import {
   fetchGGUFSpecs,
   fetchModelFilesDetails,
   fetchModels,
 } from '../../api/hf';
+import {
+  fetchModelScopeModelFilesDetails,
+  fetchModelScopeModels,
+} from '../../api/modelScope';
 
 // Mock the API calls
 jest.mock('../../api/hf');
+jest.mock('../../api/modelScope');
 
 describe('HFStore', () => {
   beforeEach(() => {
@@ -28,6 +34,8 @@ describe('HFStore', () => {
     // Clear the token to ensure tests start with no authentication
     hfStore.hfToken = null;
     hfStore.useHfToken = true;
+    hfStore.modelSource = 'huggingface';
+    hfStore.searchFilters = {author: '', sortBy: 'relevance'};
     // Reset pagination protection state
     (hfStore as any).lastFetchMoreAttempt = 0;
     (hfStore as any).consecutiveSmallResults = 0;
@@ -70,6 +78,78 @@ describe('HFStore', () => {
         }),
       );
       expect(hfStore.isLoading).toBe(false);
+    });
+  });
+
+  describe('ModelScope', () => {
+    const modelScopeModel = {
+      ...mockHFModel1,
+      id: 'unsloth/Qwen-GGUF',
+      author: 'unsloth',
+      url: 'https://modelscope.cn/models/unsloth/Qwen-GGUF',
+      source: 'modelscope' as const,
+      siblings: [],
+    };
+
+    it('fetches models from ModelScope with mapped sort parameters', async () => {
+      hfStore.setModelSource('modelscope');
+      hfStore.setSearchQuery('Qwen');
+      hfStore.setSortBy('lastModified');
+      (fetchModelScopeModels as jest.Mock).mockResolvedValue({
+        models: [modelScopeModel],
+        nextLink: 'modelscope-next-page',
+      });
+
+      await hfStore.fetchModels();
+
+      expect(fetchModelScopeModels).toHaveBeenCalledWith({
+        search: 'Qwen',
+        author: undefined,
+        limit: 10,
+        sort: 'last_modified',
+      });
+      expect(fetchModels).not.toHaveBeenCalled();
+      expect(hfStore.models).toHaveLength(1);
+      expect(hfStore.nextPageLink).toBe('modelscope-next-page');
+    });
+
+    it('loads GGUF files without requesting Hugging Face specs', async () => {
+      hfStore.setModelSource('modelscope');
+      hfStore.models = [modelScopeModel];
+      (fetchModelScopeModelFilesDetails as jest.Mock).mockResolvedValue([
+        {path: 'nested/model.gguf', size: 1234, oid: 'model-sha'},
+        {path: 'README.md', size: 100, oid: 'readme-sha'},
+      ]);
+
+      await hfStore.fetchModelData(modelScopeModel.id);
+
+      expect(fetchGGUFSpecs).not.toHaveBeenCalled();
+      expect(fetchModelFilesDetails).not.toHaveBeenCalled();
+      expect(hfStore.models[0].siblings).toHaveLength(1);
+      expect(hfStore.models[0].siblings[0]).toEqual(
+        expect.objectContaining({
+          rfilename: 'nested/model.gguf',
+          size: 1234,
+          oid: 'model-sha',
+          url: 'https://modelscope.cn/models/unsloth/Qwen-GGUF/resolve/master/nested/model.gguf',
+        }),
+      );
+    });
+
+    it('clears stale results when changing model hubs', () => {
+      hfStore.models = [mockHFModel1];
+      hfStore.nextPageLink = 'next-page';
+      hfStore.error = createErrorState(
+        new Error('old error'),
+        'search',
+        'huggingface',
+      );
+
+      hfStore.setModelSource('modelscope');
+
+      expect(hfStore.models).toEqual([]);
+      expect(hfStore.nextPageLink).toBeNull();
+      expect(hfStore.error).toBeNull();
     });
   });
 

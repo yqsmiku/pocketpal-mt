@@ -4,7 +4,7 @@
  */
 
 import {urls} from '../config';
-import type {HuggingFaceModel, ModelFile} from './types';
+import type {HuggingFaceModel, ModelFile, ModelSource} from './types';
 
 // Regex pattern for detecting sharded GGUF files
 const RE_GGUF_SHARD_FILE =
@@ -33,10 +33,14 @@ export function filterValidGGUFFiles(siblings: any[]): any[] {
 export function addModelFileDownloadUrls(
   modelId: string,
   siblings: any[],
+  source: ModelSource = 'huggingface',
 ): ModelFile[] {
   return siblings.map(sibling => ({
     ...sibling,
-    url: urls.modelDownloadFile(modelId, sibling.rfilename),
+    url:
+      source === 'modelscope'
+        ? urls.modelScopeDownloadFile(modelId, sibling.rfilename)
+        : urls.modelDownloadFile(modelId, sibling.rfilename),
   }));
 }
 
@@ -50,9 +54,10 @@ export function addModelFileDownloadUrls(
 export function normalizeModelSiblings(
   modelId: string,
   siblings: any[],
+  source: ModelSource = 'huggingface',
 ): ModelFile[] {
   const filteredSiblings = filterValidGGUFFiles(siblings);
-  return addModelFileDownloadUrls(modelId, filteredSiblings);
+  return addModelFileDownloadUrls(modelId, filteredSiblings, source);
 }
 
 /**
@@ -81,6 +86,7 @@ export function processHFSearchResults(
 export function createSiblingsFromFileDetails(
   modelId: string,
   fileDetails: any[],
+  source: ModelSource = 'huggingface',
 ): ModelFile[] {
   // Convert file details to siblings format
   const siblings = fileDetails.map(file => ({
@@ -91,7 +97,7 @@ export function createSiblingsFromFileDetails(
   }));
 
   // Apply the same normalization as HFStore
-  return normalizeModelSiblings(modelId, siblings);
+  return normalizeModelSiblings(modelId, siblings, source);
 }
 
 /**

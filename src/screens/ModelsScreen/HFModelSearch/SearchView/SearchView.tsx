@@ -153,23 +153,26 @@ export const SearchView = observer(
               {l10n.models.search.errorOccurred}
             </Text>
             <Text style={styles.errorText}>{hfStore.error.message}</Text>
-            {hfStore.error.code === 'authentication' && (
-              <Text style={styles.errorHintText}>
-                {l10n.components.hfTokenSheet.searchErrorHint}
-              </Text>
-            )}
-            {hfStore.error.code === 'authentication' && hfStore.useHfToken && (
-              <Button
-                mode="outlined"
-                style={styles.disableTokenButton}
-                onPress={() => {
-                  hfStore.setUseHfToken(false);
-                  hfStore.clearError();
-                  hfStore.fetchModels();
-                }}>
-                {l10n.components.hfTokenSheet.disableAndRetry}
-              </Button>
-            )}
+            {hfStore.error.code === 'authentication' &&
+              hfStore.modelSource === 'huggingface' && (
+                <Text style={styles.errorHintText}>
+                  {l10n.components.hfTokenSheet.searchErrorHint}
+                </Text>
+              )}
+            {hfStore.error.code === 'authentication' &&
+              hfStore.modelSource === 'huggingface' &&
+              hfStore.useHfToken && (
+                <Button
+                  mode="outlined"
+                  style={styles.disableTokenButton}
+                  onPress={() => {
+                    hfStore.setUseHfToken(false);
+                    hfStore.clearError();
+                    hfStore.fetchModels();
+                  }}>
+                  {l10n.components.hfTokenSheet.disableAndRetry}
+                </Button>
+              )}
           </View>
         );
       }
@@ -190,7 +193,11 @@ export const SearchView = observer(
         <EnhancedSearchBar
           value={searchQuery}
           onChangeText={handleSearchChange}
-          placeholder={l10n.models.search.searchPlaceholder}
+          placeholder={
+            hfStore.modelSource === 'modelscope'
+              ? l10n.models.search.searchModelScopePlaceholder
+              : l10n.models.search.searchPlaceholder
+          }
           filters={hfStore.searchFilters}
           onFiltersChange={filters => {
             handleFiltersChange(filters);

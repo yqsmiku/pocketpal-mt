@@ -2131,6 +2131,43 @@ describe('ModelStore', () => {
       );
     });
 
+    it('uses the ModelScope URL when an existing HF model is not downloaded', async () => {
+      const hfModel = {...mockHFModel1, source: 'huggingface' as const};
+      const hfFile = mockHFModel1.siblings[0];
+      const existingModel = createModel({
+        id: `${hfModel.id}/${hfFile.rfilename}`,
+        isDownloaded: false,
+        downloadUrl: hfFile.url,
+        hfUrl: hfModel.url,
+        hfModel,
+        hfModelFile: hfFile,
+      });
+      modelStore.models = [existingModel];
+      const modelScopeModel = {
+        ...hfModel,
+        source: 'modelscope' as const,
+        url: `https://modelscope.cn/models/${hfModel.id}`,
+      };
+      const modelScopeFile = {
+        ...hfFile,
+        size: 4321,
+        url: `https://modelscope.cn/models/${hfModel.id}/resolve/master/${hfFile.rfilename}`,
+      };
+
+      await modelStore.addHFModel(modelScopeModel, modelScopeFile);
+
+      expect(modelStore.models).toHaveLength(1);
+      expect(modelStore.models[0]).toEqual(
+        expect.objectContaining({
+          downloadUrl: modelScopeFile.url,
+          hfUrl: modelScopeModel.url,
+          hfModel: modelScopeModel,
+          hfModelFile: modelScopeFile,
+          size: 4321,
+        }),
+      );
+    });
+
     it('should handle errors when downloading HF model fails', async () => {
       const hfModel = {
         id: 'test/hf-model',

@@ -10,6 +10,7 @@ import {
   downloadedModel,
   downloadingModel,
   largeMemoryModel,
+  mockHFModel1,
   remoteModel,
   remoteModelSibling,
 } from '../../../../../jest/fixtures/models';
@@ -162,6 +163,22 @@ describe('ModelCard', () => {
     });
 
     expect(Linking.openURL).toHaveBeenCalledWith(basicModel.hfUrl);
+  });
+
+  it('shows a ModelScope label for ModelScope models', async () => {
+    const model = createModel({
+      hfUrl: 'https://modelscope.cn/models/owner/repo',
+      hfModel: {...mockHFModel1, source: 'modelscope'},
+    });
+    const {getByTestId, getByText} = customRender(<ModelCard model={model} />);
+
+    fireEvent.press(getByTestId('expand-details-button'));
+
+    await waitFor(() => {
+      expect(
+        getByText(l10n.en.models.modelCard.labels.viewModelCardOnModelScope),
+      ).toBeTruthy();
+    });
   });
 
   it('handles model load correctly', async () => {

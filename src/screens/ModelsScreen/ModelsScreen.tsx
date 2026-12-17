@@ -28,13 +28,15 @@ import {
 import {uiStore, modelStore, hfStore, UIStore, serverStore} from '../../store';
 
 import {L10nContext} from '../../utils';
-import {Model, ModelOrigin} from '../../utils/types';
+import {Model, ModelOrigin, ModelSource} from '../../utils/types';
 import {ErrorState} from '../../utils/errors';
 
 export const ModelsScreen: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [hfSearchVisible, setHFSearchVisible] = useState(false);
+  const [modelSearchSource, setModelSearchSource] =
+    useState<ModelSource>('huggingface');
   const [isCopyingModel, setIsCopyingModel] = useState(false);
   const [selectedModel, setSelectedModel] = useState<Model | undefined>();
   const [settingsVisible, setSettingsVisible] = useState(false);
@@ -433,6 +435,7 @@ export const ModelsScreen: React.FC = observer(() => {
 
       <HFModelSearch
         visible={hfSearchVisible}
+        source={modelSearchSource}
         onDismiss={() => setHFSearchVisible(false)}
       />
       <Snackbar
@@ -443,7 +446,14 @@ export const ModelsScreen: React.FC = observer(() => {
         {l10n.models.fileManagement.copyingModel}
       </Snackbar>
       <FABGroup
-        onAddHFModel={() => setHFSearchVisible(true)}
+        onAddHFModel={() => {
+          setModelSearchSource('huggingface');
+          setHFSearchVisible(true);
+        }}
+        onAddModelScopeModel={() => {
+          setModelSearchSource('modelscope');
+          setHFSearchVisible(true);
+        }}
         onAddLocalModel={handleAddLocalModel}
         onAddRemoteModel={handleAddRemoteModel}
         onManageServers={handleManageServers}

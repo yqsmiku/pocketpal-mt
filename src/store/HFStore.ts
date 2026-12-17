@@ -4,12 +4,19 @@ import {makePersistable} from 'mobx-persist-store';
 import * as Keychain from 'react-native-keychain';
 
 import {fetchGGUFSpecs, fetchModelFilesDetails, fetchModels} from '../api/hf';
+import {
+  fetchModelScopeModelFilesDetails,
+  fetchModelScopeModels,
+} from '../api/modelScope';
 
 import {enrichSiblingsWithStorage} from '../utils';
-import {processHFSearchResults} from '../utils/hf';
+import {
+  createSiblingsFromFileDetails,
+  processHFSearchResults,
+} from '../utils/hf';
 import {ErrorState, createErrorState} from '../utils/errors';
 
-import {HuggingFaceModel} from '../utils/types';
+import {HuggingFaceModel, ModelSource} from '../utils/types';
 
 // Service name for keychain storage
 const HF_TOKEN_SERVICE = 'hf_token_service';
@@ -36,6 +43,7 @@ class HFStore {
   queryConfig = true;
   hfToken: string | null = null;
   useHfToken: boolean = true; // Only applies when token is set
+  modelSource: ModelSource = 'huggingface';
 
   // search filters
   searchFilters: SearchFilters = {
@@ -125,6 +133,17 @@ class HFStore {
     this.searchQuery = query;
   }
 
+  setModelSource(source: ModelSource) {
+    if (this.modelSource === source) {
+      return;
+    }
+    this.modelSource = source;
+    this.models = [];
+    this.nextPageLink = null;
+    this.lastFetchedNextLink = null;
+    this.error = null;
+  }
+
   setSearchFilters(filters: Partial<SearchFilters>) {
     if (
       filters.author !== undefined &&
@@ -183,30 +202,39 @@ class HFStore {
     model: HuggingFaceModel,
     fileDetails: any[],
   ) {
-    const mergedSiblings = model.siblings.map(file => {
-      const details = fileDetails.find(
-        detail => detail.path === file.rfilename,
-      );
-      if (!details) {
-        return {...file};
-      }
-      return {
-        ...file,
-        size: details.size,
-        oid: details.oid,
-        lfs: details.lfs,
-      };
-    });
+    const mergedSiblings =
+      model.source === 'modelscope'
+        ? createSiblingsFromFileDetails(model.id, fileDetails, 'modelscope')
+        : model.siblings.map(file => {
+            const details = fileDetails.find(
+              detail => detail.path === file.rfilename,
+            );
+            if (!details) {
+              return {...file};
+            }
+            return {
+              ...file,
+              size: details.size,
+              oid: details.oid,
+              lfs: details.lfs,
+            };
+          });
 
     return enrichSiblingsWithStorage(model, mergedSiblings);
   }
 
   // Fetch the details (sizes, oid, lfs, ...) of the model files
   async fetchModelFileDetails(modelId: string) {
+    const source =
+      this.models.find(model => model.id === modelId)?.source ||
+      this.modelSource;
     try {
       console.log('Fetching model file details for', modelId);
       const authToken = this.shouldUseToken ? this.hfToken : null;
-      const fileDetails = await fetchModelFilesDetails(modelId, authToken);
+      const fileDetails =
+        source === 'modelscope'
+          ? await fetchModelScopeModelFilesDetails(modelId)
+          : await fetchModelFilesDetails(modelId, authToken);
       const model = this.models.find(m => m.id === modelId);
 
       if (!model) {
@@ -224,7 +252,7 @@ class HFStore {
     } catch (error) {
       console.error('Error fetching model file sizes:', error);
       runInAction(() => {
-        this.error = createErrorState(error, 'modelDetails', 'huggingface');
+        this.error = createErrorState(error, 'modelDetails', source);
       });
     }
   }
@@ -234,13 +262,18 @@ class HFStore {
   }
 
   async fetchModelData(modelId: string) {
+    const source =
+      this.models.find(model => model.id === modelId)?.source ||
+      this.modelSource;
     try {
-      await this.fetchAndSetGGUFSpecs(modelId);
+      if (source === 'huggingface') {
+        await this.fetchAndSetGGUFSpecs(modelId);
+      }
       await this.fetchModelFileDetails(modelId);
     } catch (error) {
       console.error('Error fetching model data:', error);
       runInAction(() => {
-        this.error = createErrorState(error, 'modelDetails', 'huggingface');
+        this.error = createErrorState(error, 'modelDetails', source);
       });
     }
   }
@@ -291,7 +324,7 @@ class HFStore {
     }
   }
 
-  // Fetch the models from the Hugging Face API
+  // Fetch models from the selected model hub
   async fetchModels() {
     this.isLoading = true;
     this.error = null;
@@ -301,23 +334,36 @@ class HFStore {
     this.consecutiveSmallResults = 0;
     this.lastFetchMoreAttempt = 0;
 
+    const source = this.modelSource;
     try {
       const authToken = this.shouldUseToken ? this.hfToken : null;
       const sortParams = this.getSortParams();
 
-      const {models, nextLink} = await fetchModels({
-        search: this.searchQuery,
-        author: this.searchFilters.author || undefined,
-        limit: 10,
-        sort: sortParams?.sort,
-        direction: sortParams?.direction,
-        filter: this.buildFilterString(),
-        full: this.queryFull,
-        config: this.queryConfig,
-        authToken: authToken,
-      });
+      const {models, nextLink} =
+        source === 'modelscope'
+          ? await fetchModelScopeModels({
+              search: this.searchQuery,
+              author: this.searchFilters.author || undefined,
+              limit: 10,
+              sort:
+                sortParams?.sort === 'lastModified'
+                  ? 'last_modified'
+                  : sortParams?.sort,
+            })
+          : await fetchModels({
+              search: this.searchQuery,
+              author: this.searchFilters.author || undefined,
+              limit: 10,
+              sort: sortParams?.sort,
+              direction: sortParams?.direction,
+              filter: this.buildFilterString(),
+              full: this.queryFull,
+              config: this.queryConfig,
+              authToken: authToken,
+            });
 
-      let processedModels = processHFSearchResults(models);
+      const processedModels =
+        source === 'modelscope' ? models : processHFSearchResults(models);
 
       runInAction(() => {
         this.models = processedModels;
@@ -331,7 +377,7 @@ class HFStore {
       });
       // this need to be in a separate runInAction for the ui to render properly.
       runInAction(() => {
-        this.error = createErrorState(error, 'search', 'huggingface');
+        this.error = createErrorState(error, 'search', source);
       });
     } finally {
       runInAction(() => {
@@ -367,13 +413,19 @@ class HFStore {
     this.error = null;
 
     try {
+      const source = this.modelSource;
       const authToken = this.shouldUseToken ? this.hfToken : null;
-      const {models, nextLink} = await fetchModels({
-        nextPageUrl: this.nextPageLink,
-        authToken: authToken,
-      });
+      const nextPageUrl = this.nextPageLink;
+      const {models, nextLink} =
+        source === 'modelscope'
+          ? await fetchModelScopeModels({nextPageUrl})
+          : await fetchModels({
+              nextPageUrl,
+              authToken: authToken,
+            });
 
-      let processedModels = processHFSearchResults(models);
+      const processedModels =
+        source === 'modelscope' ? models : processHFSearchResults(models);
 
       runInAction(() => {
         // Track consecutive small results for pagination protection
@@ -390,7 +442,7 @@ class HFStore {
       });
     } catch (error) {
       runInAction(() => {
-        this.error = createErrorState(error, 'search', 'huggingface');
+        this.error = createErrorState(error, 'search', this.modelSource);
       });
     } finally {
       runInAction(() => {

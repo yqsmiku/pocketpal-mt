@@ -77,6 +77,26 @@ describe('DetailsView', () => {
   });
 
   describe('MTP capability badge', () => {
+    it('probes the ModelScope file URL when provided', async () => {
+      const downloadUrl =
+        'https://modelscope.cn/models/owner/repo/resolve/master/model.gguf';
+      const modelScopeModel = {
+        ...mockHFModel1,
+        source: 'modelscope' as const,
+        siblings: [{...mockHFModel1.siblings[0], url: downloadUrl}],
+      };
+
+      const {rerender} = render(
+        <DetailsView hfModel={{...modelScopeModel, siblings: []}} />,
+      );
+      expect(mockProbe).not.toHaveBeenCalled();
+      rerender(<DetailsView hfModel={modelScopeModel} />);
+
+      await waitFor(() => {
+        expect(mockProbe).toHaveBeenCalledWith(downloadUrl);
+      });
+    });
+
     it('shows the badge when the remote probe resolves capable', async () => {
       mockProbe.mockResolvedValue('capable');
       const {getByTestId} = render(<DetailsView hfModel={mockHFModel1} />);

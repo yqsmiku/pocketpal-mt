@@ -293,6 +293,7 @@
     },
     "buttons": {
       "addFromHuggingFace": "从 Hugging Face 添加",
+      "addFromModelScope": "从魔搭添加",
       "addLocalModel": "添加本地模型",
       "reset": "重置"
     },
@@ -350,6 +351,7 @@
       "noResults": "找不到模型",
       "loadingMore": "加载中...",
       "searchPlaceholder": "搜索 Hugging Face 模型",
+      "searchModelScopePlaceholder": "搜索魔搭模型",
       "modelUpdatedLong": "{{time}} 前更新",
       "modelUpdatedShort": "{{time}} 前",
       "modelUpdatedJustNowLong": "刚刚更新",
@@ -393,6 +395,7 @@
         "requiresProjectionModel": "需要投影模型",
         "downloadProjectionModel": "下载投影模型",
         "viewModelCardOnHuggingFace": "在 Hugging Face 上查看模型卡片",
+        "viewModelCardOnModelScope": "在魔搭上查看模型卡片",
         "visionSupported": "支持",
         "visionNotSupported": "不支持",
         "visionUnknown": "未知",
@@ -740,7 +743,8 @@
       "enableAndRetry": "启用并重试",
       "goToSettings": "前往设置",
       "tryAgain": "重试",
-      "viewOnHuggingFace": "在HF上查看模型 ↗"
+      "viewOnHuggingFace": "在HF上查看模型 ↗",
+      "viewOnModelScope": "在魔搭上查看模型 ↗"
     },
     "headerRight": {
       "deleteChatTitle": "删除聊天",
@@ -996,12 +1000,7 @@
         "total": "总计: ",
         "usage": "使用率: "
       },
-      "byteSizes": [
-        "字节",
-        "KB",
-        "MB",
-        "GB"
-      ]
+      "byteSizes": ["字节", "KB", "MB", "GB"]
     },
     "chatView": {
       "menuItems": {

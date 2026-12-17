@@ -632,7 +632,9 @@ export interface ModelFile {
   canFitInStorage?: boolean;
 }
 
-// Model data from HuggingFace search models
+export type ModelSource = 'huggingface' | 'modelscope';
+
+// Model data from HuggingFace-compatible model hubs
 export interface HuggingFaceModel {
   _id: string;
   id: string;
@@ -651,6 +653,7 @@ export interface HuggingFaceModel {
   model_id: string;
   siblings: ModelFile[];
   url?: string;
+  source?: ModelSource;
   specs?: GGUFSpecs;
 }
 

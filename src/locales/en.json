@@ -321,6 +321,7 @@
     },
     "buttons": {
       "addFromHuggingFace": "Add from Hugging Face",
+      "addFromModelScope": "Add from ModelScope",
       "addLocalModel": "Add Local Model",
       "reset": "Reset"
     },
@@ -378,6 +379,7 @@
       "noResults": "No models found",
       "loadingMore": "Loading more...",
       "searchPlaceholder": "Search Hugging Face models",
+      "searchModelScopePlaceholder": "Search ModelScope models",
       "modelUpdatedLong": "Updated {{time}} ago",
       "modelUpdatedShort": "{{time}} ago",
       "modelUpdatedJustNowLong": "Updated just now",
@@ -433,6 +435,7 @@
         "requiresProjectionModel": "Requires projection model",
         "downloadProjectionModel": "Download projection model",
         "viewModelCardOnHuggingFace": "View Model Card on Hugging Face",
+        "viewModelCardOnModelScope": "View Model Card on ModelScope",
         "draftOnlyReason": "Draft-only model. Pick it under Settings → Speculative decoding."
       },
       "accessibility": {
@@ -787,7 +790,8 @@
       "enableAndRetry": "Enable and Retry",
       "goToSettings": "Go to Settings",
       "tryAgain": "Try Again",
-      "viewOnHuggingFace": "View Model on HF ↗"
+      "viewOnHuggingFace": "View Model on HF ↗",
+      "viewOnModelScope": "View Model on ModelScope ↗"
     },
     "headerRight": {
       "deleteChatTitle": "Delete Chat",

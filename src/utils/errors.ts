@@ -65,7 +65,7 @@ export interface ErrorState {
     | 'server'
     | 'multimodal'
     | 'unknown';
-  service?: 'huggingface' | 'firebase' | 'localapi';
+  service?: 'huggingface' | 'modelscope' | 'firebase' | 'localapi';
   message: string;
   context: 'search' | 'download' | 'modelDetails' | 'chat' | 'modelInit';
   recoverable: boolean;
@@ -100,6 +100,8 @@ export function createErrorState(
       const url = error.config?.url || '';
       if (url.includes('huggingface.co') || url.includes('hf.co')) {
         errorService = 'huggingface';
+      } else if (url.includes('modelscope.cn')) {
+        errorService = 'modelscope';
       }
     }
 

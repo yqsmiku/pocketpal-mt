@@ -12,7 +12,7 @@ import {
 
 import {ModelsScreen} from '../ModelsScreen';
 
-import {modelStore, uiStore} from '../../../store';
+import {modelStore, uiStore, hfStore} from '../../../store';
 import {
   basicModel,
   downloadedModel,
@@ -75,6 +75,23 @@ describe('ModelsScreen', () => {
     await waitFor(() => {
       const hfModelSearch = getByTestId('hf-model-search-view');
       expect(hfModelSearch).toBeTruthy();
+    });
+  });
+
+  it('opens ModelScope model search when the ModelScope FAB is pressed', async () => {
+    const {getByTestId} = render(<ModelsScreen />);
+
+    fireEvent.press(getByTestId('fab-group'));
+    const modelScopeFab = getByTestId('modelscope-fab', {
+      includeHiddenElements: true,
+    });
+
+    await act(async () => {
+      fireEvent.press(modelScopeFab);
+    });
+
+    await waitFor(() => {
+      expect(hfStore.setModelSource).toHaveBeenCalledWith('modelscope');
     });
   });
 

@@ -1614,9 +1614,14 @@ class ModelStore {
       console.error('Failed to start download:', err);
 
       // Create proper error state for the snackbar system
-      const errorState = createErrorState(err, 'download', 'huggingface', {
-        modelId,
-      });
+      const errorState = createErrorState(
+        err,
+        'download',
+        model.hfModel?.source || 'huggingface',
+        {
+          modelId,
+        },
+      );
 
       runInAction(() => {
         this.downloadError = errorState;
@@ -2827,6 +2832,20 @@ class ModelStore {
   addHFModel = async (hfModel: HuggingFaceModel, modelFile: ModelFile) => {
     const newModel = hfAsModel(hfModel, modelFile);
     const storeModel = this.models.find(m => m.id === newModel.id);
+
+    if (
+      storeModel &&
+      !storeModel.isDownloaded &&
+      storeModel.hfModel?.source !== newModel.hfModel?.source
+    ) {
+      runInAction(() => {
+        storeModel.downloadUrl = newModel.downloadUrl;
+        storeModel.hfUrl = newModel.hfUrl;
+        storeModel.hfModel = newModel.hfModel;
+        storeModel.hfModelFile = newModel.hfModelFile;
+        storeModel.size = newModel.size;
+      });
+    }
 
     // For non-multimodal models, return early if the model already exists
     if (storeModel && !newModel.supportsMultimodal) {

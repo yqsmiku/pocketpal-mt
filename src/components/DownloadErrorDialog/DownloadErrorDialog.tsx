@@ -37,13 +37,17 @@ export const DownloadErrorDialog: React.FC<DownloadErrorDialogProps> = ({
   const l10n = React.useContext(L10nContext);
   const alerts = l10n.components.downloadErrorDialog;
 
+  const isModelScope = model?.hfModel?.source === 'modelscope';
+
   // Check if this is the case where token exists but is disabled
   const isTokenDisabledWhenAuthError =
+    !isModelScope &&
     error?.code === 'authentication' &&
     hfStore.isTokenPresent &&
     !hfStore.useHfToken;
 
   const isTokenPresentWhenAuthError =
+    !isModelScope &&
     error?.code === 'authentication' &&
     hfStore.isTokenPresent &&
     hfStore.useHfToken;
@@ -55,7 +59,7 @@ export const DownloadErrorDialog: React.FC<DownloadErrorDialogProps> = ({
     | 'forbidden'
     | 'noToken'
     | 'other' => {
-    if (!error) {
+    if (!error || error.service === 'modelscope') {
       return 'other';
     }
 
@@ -149,7 +153,9 @@ export const DownloadErrorDialog: React.FC<DownloadErrorDialogProps> = ({
 
     if (model?.hfUrl && !isTokenDisabledWhenAuthError && !notEnoughSpace) {
       actions.push({
-        label: alerts.viewOnHuggingFace,
+        label: isModelScope
+          ? alerts.viewOnModelScope
+          : alerts.viewOnHuggingFace,
         onPress: () => {
           Linking.openURL(model.hfUrl);
         },

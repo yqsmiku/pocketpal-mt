@@ -52,6 +52,34 @@ describe('DownloadErrorDialog', () => {
     expect(queryByText('Download Failed')).toBeNull();
   });
 
+  it('links ModelScope download errors to ModelScope', () => {
+    const model = createModel({
+      hfUrl: 'https://modelscope.cn/models/owner/repo',
+      hfModel: {source: 'modelscope'},
+    });
+    const error = createErrorState(
+      new Error('Download failed'),
+      'download',
+      'modelscope',
+    );
+
+    const {getByText} = render(
+      <DownloadErrorDialog
+        visible={true}
+        onDismiss={mockDismiss}
+        error={error}
+        model={model}
+      />,
+    );
+
+    fireEvent.press(
+      getByText(l10n.en.components.downloadErrorDialog.viewOnModelScope),
+    );
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      'https://modelscope.cn/models/owner/repo',
+    );
+  });
+
   it('renders authentication error correctly when no token is present', () => {
     const error: ErrorState = createErrorState(
       new Error('Client error: 401'),

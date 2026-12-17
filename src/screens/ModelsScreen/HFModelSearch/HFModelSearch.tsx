@@ -8,18 +8,19 @@ import {DetailsView} from './DetailsView';
 
 import {hfStore} from '../../../store';
 
-import {HuggingFaceModel} from '../../../utils/types';
+import {HuggingFaceModel, ModelSource} from '../../../utils/types';
 import {Sheet} from '../../../components';
 
 interface HFModelSearchProps {
   visible: boolean;
   onDismiss: () => void;
+  source?: ModelSource;
 }
 
 const DEBOUNCE_DELAY = 500;
 
 export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
-  ({visible, onDismiss}) => {
+  ({visible, onDismiss, source = 'huggingface'}) => {
     const [detailsVisible, setDetailsVisible] = useState(false);
     const [selectedModel, setSelectedModel] = useState<HuggingFaceModel | null>(
       null,
@@ -51,9 +52,10 @@ export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
 
     useEffect(() => {
       if (visible) {
+        hfStore.setModelSource(source);
         handleSearchChange(hfStore.searchQuery);
       }
-    }, [handleSearchChange, visible]);
+    }, [handleSearchChange, source, visible]);
 
     const handleModelSelect = async (model: HuggingFaceModel) => {
       setSelectedModel(model);

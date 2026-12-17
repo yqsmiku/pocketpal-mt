@@ -1000,7 +1000,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                   </TouchableOpacity>
                 )}
 
-                {/* HuggingFace Link */}
+                {/* Model hub link */}
                 {model.hfUrl && (
                   <TouchableOpacity
                     testID="open-huggingface-url"
@@ -1014,10 +1014,11 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                         stroke={theme.colors.primary}
                       />
                       <Text style={styles.hfLinkText}>
-                        {
-                          l10n.models.modelCard.labels
-                            .viewModelCardOnHuggingFace
-                        }
+                        {model.hfModel?.source === 'modelscope'
+                          ? l10n.models.modelCard.labels
+                              .viewModelCardOnModelScope
+                          : l10n.models.modelCard.labels
+                              .viewModelCardOnHuggingFace}
                       </Text>
                     </View>
                   </TouchableOpacity>

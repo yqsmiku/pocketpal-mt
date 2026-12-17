@@ -11,6 +11,7 @@ export const mockHFStore = {
   queryConfig: true,
   hfToken: '',
   useHfToken: true,
+  modelSource: 'huggingface',
   searchFilters: {
     author: '',
     sortBy: 'relevance' as const,
@@ -29,6 +30,9 @@ export const mockHFStore = {
 
   // Methods
   setSearchQuery: jest.fn(),
+  setModelSource: jest.fn((source: 'huggingface' | 'modelscope') => {
+    mockHFStore.modelSource = source;
+  }),
   setSearchFilters: jest.fn(),
   fetchAndSetGGUFSpecs: jest.fn().mockResolvedValue(undefined),
   fetchModelFileDetails: jest.fn().mockResolvedValue(undefined),

@@ -37,18 +37,20 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
   const llmFiles = getLLMFiles(hfModel.siblings || []);
 
   const [isMTP, setIsMTP] = useState(false);
+  const firstLLM = llmFiles[0];
+  const firstLLMUrl = firstLLM
+    ? firstLLM.url || urls.modelDownloadFile(hfModel.id, firstLLM.rfilename)
+    : undefined;
   useEffect(() => {
     // A new model must not wear the previous model's badge while its own
     // probe is in flight.
     setIsMTP(false);
-    const firstLLM = llmFiles[0];
-    if (!firstLLM) {
+    if (!firstLLMUrl) {
       return;
     }
     let cancelled = false;
-    const ggufUrl = urls.modelDownloadFile(hfModel.id, firstLLM.rfilename);
     // A probe that could not run stays silent rather than claiming a capability.
-    probeRemoteMTPCapability(ggufUrl).then(capability => {
+    probeRemoteMTPCapability(firstLLMUrl).then(capability => {
       if (!cancelled) {
         setIsMTP(capability === 'capable');
       }
@@ -56,8 +58,7 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hfModel.id]);
+  }, [firstLLMUrl]);
 
   const renderItem = ({item}: {item: ModelFile}) => (
     <ModelFileCard key={item.rfilename} modelFile={item} hfModel={hfModel} />
